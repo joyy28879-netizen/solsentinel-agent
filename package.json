@@ -1,0 +1,24 @@
+{
+  "name": "solsentinel-agent",
+  "version": "1.0.0",
+  "description": "Autonomous policy-gated Solana long-tail risk & execution agent with MCP tool endpoints, CoinGecko API perception, and Solana JSON-RPC safety guardrails.",
+  "type": "module",
+  "main": "server.mjs",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/solsentinel.test.mjs"
+  },
+  "keywords": [
+    "solana",
+    "coingecko",
+    "ai-agent",
+    "mcp",
+    "defi",
+    "risk-engine",
+    "long-tail"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolSentinel Agent — Autonomous Solana Long-Tail Risk &amp; Execution Agent</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Mission-Control Bar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+            <defs>
+              <linearGradient id="solGrad" x1="0" y1="0" x2="32" y2="32">
+                <stop offset="0%" stop-color="#14F195" />
+                <stop offset="100%" stop-color="#9945FF" />
+              </linearGradient>
+            </defs>
+            <path d="M16 2L28 7.2V15.8C28 22.8 22.9 28.4 16 30C9.1 28.4 4 22.8 4 15.8V7.2L16 2Z" fill="rgba(20,241,149,0.12)" stroke="url(#solGrad)" stroke-width="2" />
+            <circle cx="16" cy="15.5" r="5" stroke="#14F195" stroke-width="1.8" />
+            <path d="M16 10.5V15.5L19.5 17.5" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>SolSentinel <span class="brand-accent">Agent</span></h1>
+          <div class="telemetry-strip" id="telemetry-strip">
+            <span class="dot dot-live"></span>
+            <span id="telemetry-slot">Solana Slot: loading…</span>
+            <span class="sep">•</span>
+            <span id="telemetry-fee">Fee: — µL</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Mission Control Views">
+        <button class="nav-tab active" data-view="agent" role="tab" aria-selected="true">
+          Mission Control
+        </button>
+        <button class="nav-tab" data-view="trace" role="tab" aria-selected="false">
+          Trace &amp; Guardrail Matrix
+        </button>
+        <button class="nav-tab" data-view="mcp" role="tab" aria-selected="false">
+          MCP Tool Playground
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <a
+          href="https://www.coingecko.com/en/api"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="cg-badge"
+          title="Market and on-chain pool data powered by CoinGecko API"
+        >
+          <span class="cg-dot"></span>
+          <span>Powered by CoinGecko API</span>
+          <span class="cg-tier" id="cg-tier-pill">PUBLIC</span>
+        </a>
+        <button id="open-cg-drawer" class="btn-ghost" title="Configure in-memory CoinGecko API key">
+          API Key
+        </button>
+        <button id="open-wallet-modal" class="btn-ghost" title="Connect Phantom / Solflare or Preview Paper Wallet">
+          <span class="wallet-dot"></span>
+          <span id="wallet-label">Preview Vault</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- VIEW 1: MISSION CONTROL -->
+      <section id="view-agent" class="view-section active">
+        <div class="mission-grid">
+          <!-- Left Controls Rail -->
+          <aside class="control-rail">
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Agent Mandate</h2>
+                <span class="badge badge-purple" id="cycle-status-badge">READY</span>
+              </div>
+              <div class="preset-pills" id="preset-pills"></div>
+              <textarea
+                id="mandate-input"
+                class="mandate-box"
+                rows="3"
+                placeholder="Describe autonomous risk & allocation mandate..."
+              ></textarea>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Policy Guardrails</h2>
+                <span class="muted-label">Deterministic Hard Gate</span>
+              </div>
+              <div class="slider-stack">
+                <label class="slider-row">
+                  <div class="slider-meta">
+                    <span>Max Top-10 Concentration</span>
+                    <strong class="mono" id="val-concentration">35%</strong>
+                  </div>
+                  <input type="range" id="slider-concentration" min="15" max="75" step="1" value="35" />
+                </label>
+
+                <label class="slider-row">
+                  <div class="slider-meta">
+                    <span>Min Pool Liquidity</span>
+                    <strong class="mono" id="val-liquidity">$500K</strong>
+                  </div>
+                  <input type="range" id="slider-liquidity" min="100000" max="5000000" step="100000" value="500000" />
+                </label>
+
+                <label class="slider-row">
+                  <div class="slider-meta">
+                    <span>Max Swap Slippage</span>
+                    <strong class="mono" id="val-slippage">150 bps</strong>
+                  </div>
+                  <input type="range" id="slider-slippage" min="30" max="400" step="10" value="150" />
+                </label>
+
+                <label class="slider-row">
+                  <div class="slider-meta">
+                    <span>Max FDV / MCap Ratio</span>
+                    <strong class="mono" id="val-fdv">4.5x</strong>
+                  </div>
+                  <input type="range" id="slider-fdv" min="1.5" max="12" step="0.5" value="4.5" />
+                </label>
+
+                <label class="slider-row">
+                  <div class="slider-meta">
+                    <span>Paper Order Size</span>
+                    <strong class="mono" id="val-order">$2,500</strong>
+                  </div>
+                  <input type="range" id="slider-order" min="500" max="5000" step="250" value="2500" />
+                </label>
+              </div>
+
+              <div class="cta-row">
+                <button id="run-cycle-btn" class="btn-primary">
+                  <span class="btn-pulse"></span>
+                  Run Autonomous Cycle
+                </button>
+                <button id="reset-vault-btn" class="btn-secondary" title="Reset Paper Vault to $25,000 USDC">
+                  Reset Vault
+                </button>
+              </div>
+            </div>
+
+            <div class="panel synthesis-panel">
+              <div class="panel-header">
+                <h2>Agent Synthesis</h2>
+                <span class="mono muted-label" id="run-id-label">—</span>
+              </div>
+              <p id="narrative-output" class="narrative-text">
+                Initializing autonomous perception cycle via CoinGecko API and Solana JSON-RPC…
+              </p>
+              <div class="provenance-row" id="provenance-row"></div>
+            </div>
+          </aside>
+
+          <!-- Right Results Stage -->
+          <div class="stage-column">
+            <!-- KPI Strip -->
+            <div class="kpi-strip">
+              <div class="kpi-card">
+                <span class="kpi-label">Paper Vault NAV</span>
+                <strong class="kpi-value mono" id="kpi-nav">$25,000</strong>
+                <span class="kpi-sub" id="kpi-cash-sub">Cash: $25,000 · Deployed: $0</span>
+              </div>
+              <div class="kpi-card kpi-emerald">
+                <span class="kpi-label">Approved Paper Buys</span>
+                <strong class="kpi-value mono" id="kpi-approved">0</strong>
+                <span class="kpi-sub" id="kpi-approved-sub">$0 allocated this cycle</span>
+              </div>
+              <div class="kpi-card kpi-rose">
+                <span class="kpi-label">Policy Breaches Blocked</span>
+                <strong class="kpi-value mono" id="kpi-rejected">0</strong>
+                <span class="kpi-sub" id="kpi-blocked-sub">$0 risk exposure prevented</span>
+              </div>
+              <div class="kpi-card kpi-cyan">
+                <span class="kpi-label">Guardrail Pass Rate</span>
+                <strong class="kpi-value mono" id="kpi-passrate">0%</strong>
+                <span class="kpi-sub" id="kpi-watchlist-sub">0 watchlist alerts</span>
+              </div>
+            </div>
+
+            <!-- Live Streaming Phase Bar -->
+            <div class="pipeline-bar" id="pipeline-bar">
+              <div class="pipe-step" data-phase="THINK">1. THINK</div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step" data-phase="TOOL_CALL">2. TOOL CALLS</div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step" data-phase="OBSERVATION">3. OBSERVE (CG + SOL)</div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step" data-phase="POLICY_CHECK">4. POLICY GATE</div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step" data-phase="DECISION">5. EXECUTE / BLOCK</div>
+            </div>
+
+            <!-- Token Decision Cards -->
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Autonomous Token Decisions</h2>
+                <span class="muted-label" id="decision-count-label">Awaiting cycle…</span>
+              </div>
+              <div class="decisions-grid" id="decisions-grid"></div>
+            </div>
+
+            <!-- Paper-Vault Execution & Audit Ledger -->
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Paper-Vault Execution &amp; Blocked Risk Log</h2>
+                <button class="btn-link" id="jump-trace-btn">Inspect Full Trace &amp; Matrix →</button>
+              </div>
+              <div class="table-wrap">
+                <table class="audit-table">
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Token</th>
+                      <th>Action</th>
+                      <th>Amount / Blocked</th>
+                      <th>Slippage</th>
+                      <th>Safety</th>
+                      <th>Audit Detail</th>
+                    </tr>
+                  </thead>
+                  <tbody id="vault-log-body">
+                    <tr><td colspan="7" class="empty-cell">No executions recorded yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: TRACE & GUARDRAIL MATRIX -->
+      <section id="view-trace" class="view-section">
+        <div class="trace-top-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Interactive SVG Guardrail Pass / Fail Matrix</h2>
+              <div class="legend-inline">
+                <span class="leg leg-pass">PASS</span>
+                <span class="leg leg-warn">WARN</span>
+                <span class="leg leg-fail">FAIL</span>
+              </div>
+            </div>
+            <div class="svg-container" id="svg-matrix-container"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Risk vs. Conviction Decision Map (SVG)</h2>
+              <span class="muted-label">Safety Score × Momentum Conviction</span>
+            </div>
+            <div class="svg-container" id="svg-scatter-container"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Auditable Autonomous Tool-Call Trace</h2>
+            <div class="trace-actions">
+              <span class="muted-label mono" id="trace-step-count">0 steps</span>
+              <button class="btn-secondary btn-sm" id="rerun-from-trace-btn">Re-Run Live Stream</button>
+            </div>
+          </div>
+          <div class="trace-timeline" id="trace-timeline"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: MCP TOOL PLAYGROUND -->
+      <section id="view-mcp" class="view-section">
+        <div class="mcp-grid">
+          <aside class="mcp-sidebar">
+            <div class="panel">
+              <div class="panel-header">
+                <h2>MCP JSON-RPC 2.0 Server</h2>
+                <span class="badge badge-emerald">ACTIVE</span>
+              </div>
+              <div class="mcp-endpoint-box mono">POST /api/mcp</div>
+              <p class="mcp-desc">
+                External AI agents (Claude Desktop, Cursor, custom LangGraph/MCP orchestrators) can invoke SolSentinel's live CoinGecko + Solana RPC risk tools directly over JSON-RPC 2.0.
+              </p>
+              <button id="mcp-list-btn" class="btn-secondary full-width">
+                Run tools/list Discovery
+              </button>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Registered MCP Tools</h2>
+                <span class="muted-label mono" id="mcp-tool-count">4 tools</span>
+              </div>
+              <div class="mcp-tool-list" id="mcp-tool-list"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h2>External Agent Config</h2>
+                <span class="muted-label">Claude / Cursor</span>
+              </div>
+              <pre class="code-snippet mono" id="mcp-config-snippet">{
+  "mcpServers": {
+    "solsentinel": {
+      "transport": "http",
+      "url": "http://127.0.0.1:3000/api/mcp"
+    }
+  }
+}</pre>
+            </div>
+          </aside>
+
+          <div class="mcp-main">
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Live MCP Tool Call Tester</h2>
+                <span class="mono muted-label" id="mcp-latency-label">Ready</span>
+              </div>
+
+              <div class="mcp-form-row">
+                <label class="field-group">
+                  <span>MCP Method</span>
+                  <select id="mcp-method-select">
+                    <option value="tools/call">tools/call</option>
+                    <option value="tools/list">tools/list</option>
+                    <option value="initialize">initialize</option>
+                  </select>
+                </label>
+
+                <label class="field-group" id="mcp-tool-select-wrap">
+                  <span>Tool Name</span>
+                  <select id="mcp-tool-select"></select>
+                </label>
+
+                <div class="field-action">
+                  <button id="mcp-exec-btn" class="btn-primary">Execute MCP Request</button>
+                </div>
+              </div>
+
+              <label class="field-group">
+                <span>JSON Arguments (params.arguments)</span>
+                <textarea id="mcp-args-input" class="code-textarea mono" rows="6"></textarea>
+              </label>
+
+              <div class="mcp-io-split">
+                <div class="io-pane">
+                  <div class="io-header">
+                    <span>JSON-RPC Request Payload</span>
+                    <span class="mono muted-label">application/json</span>
+                  </div>
+                  <pre id="mcp-request-preview" class="json-view mono"></pre>
+                </div>
+
+                <div class="io-pane">
+                  <div class="io-header">
+                    <span>JSON-RPC Response</span>
+                    <span class="mono" id="mcp-response-status">Waiting…</span>
+                  </div>
+                  <pre id="mcp-response-output" class="json-view mono"></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Attribution -->
+    <footer class="footer">
+      <div>
+        <strong>SolSentinel Agent</strong> · Zero-Dependency Node.js 22 Autonomous Solana Risk &amp; Execution Engine
+      </div>
+      <div class="footer-right">
+        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">
+          Powered by CoinGecko API
+        </a>
+        <span>·</span>
+        <span>Solana JSON-RPC Safety Guardrails</span>
+        <span>·</span>
+        <span>MCP JSON-RPC 2.0</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- In-Memory CoinGecko API Key Drawer -->
+  <div id="cg-drawer-backdrop" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="CoinGecko API Key Drawer">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <h3>CoinGecko API Key (In-Memory Only)</h3>
+          <p class="muted-label">Zero persistence to disk, cookies, or localStorage.</p>
+        </div>
+        <button id="close-cg-drawer" class="btn-icon" aria-label="Close">✕</button>
+      </div>
+
+      <div class="security-callout">
+        Keys stay exclusively in active JavaScript heap memory for this browser session and are sent via request header only when testing or running cycles. Refreshing the tab wipes the key.
+      </div>
+
+      <label class="field-group">
+        <span>API Tier</span>
+        <select id="cg-tier-select">
+          <option value="demo">CoinGecko Demo API (x-cg-demo-api-key)</option>
+          <option value="pro">CoinGecko Pro / Analyst API (x-cg-pro-api-key)</option>
+        </select>
+      </label>
+
+      <label class="field-group">
+        <span>API Key</span>
+        <input id="cg-key-input" type="password" autocomplete="off" placeholder="Paste CG-... or Pro key (never saved to disk)" />
+      </label>
+
+      <div class="drawer-actions">
+        <button id="test-cg-key-btn" class="btn-primary">Test &amp; Activate Key</button>
+        <button id="clear-cg-key-btn" class="btn-secondary">Clear Key</button>
+      </div>
+
+      <div id="cg-test-result" class="test-result hidden"></div>
+
+      <div class="drawer-footer">
+        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">
+          Powered by CoinGecko API — Get a Demo or Analyst Key ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wallet & Tx Preview Modal -->
+  <div id="wallet-modal-backdrop" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="Solana Wallet Preview">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <h3>Solana Wallet &amp; Paper-Vault Preview</h3>
+          <p class="muted-label">Optional Phantom / Solflare detection + safe paper simulation</p>
+        </div>
+        <button id="close-wallet-modal" class="btn-icon" aria-label="Close">✕</button>
+      </div>
+
+      <div class="wallet-status-box">
+        <div class="wallet-row">
+          <span>Active Address:</span>
+          <code id="modal-wallet-address" class="mono">So1Sent1neLPreviewVault11111111111111111111</code>
+        </div>
+        <div class="wallet-row">
+          <span>Execution Mode:</span>
+          <span class="badge badge-emerald" id="modal-wallet-mode">PAPER VAULT SIMULATION</span>
+        </div>
+      </div>
+
+      <div class="drawer-actions">
+        <button id="connect-phantom-btn" class="btn-secondary">Connect Phantom / Solflare</button>
+        <button id="use-preview-wallet-btn" class="btn-secondary">Use Paper Vault Preview</button>
+      </div>
+
+      <div id="wallet-msg" class="muted-label"></div>
+
+      <div class="field-group">
+        <span>Latest Approved Swap Intent Preview</span>
+        <pre id="tx-preview-json" class="json-view mono small-json">Run an autonomous cycle to inspect an approved swap payload.</pre>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
